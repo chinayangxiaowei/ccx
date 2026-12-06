@@ -52,9 +52,10 @@ ccx test range.build
 ccx test range.build --mutate
 ccx test range.build --list
 ccx test range.build --filter=tests.range::contains_checks_boundaries
+ccx test range.build -O1
 ```
 
-开发者用第一条命令运行原生单元测试，用第二条命令先检查原版，再运行变异体。`--list` 列出测试全名，`--filter` 按全名选择测试，可用 `*` 和 `?` 通配，不含通配符时须与全名相同。`ccx test` 在本机运行对应架构产物。交叉验证可显式给出 `--target-file=FILE` 和已有的目标运行器，例如 RV64 使用 `--runner=qemu-riscv64`。
+开发者用第一条命令运行原生单元测试，用第二条命令先检查原版，再运行变异体。`--list` 列出测试全名，`--filter` 按全名选择测试，可用 `*` 和 `?` 通配，不含通配符时须与全名相同。`ccx test` 在本机运行对应架构产物。交叉验证可显式给出 `--target-file=FILE` 和已有的目标运行器，例如 RV64 使用 `--runner=qemu-riscv64`。普通测试可用 `-O1` 验证优化构建，变异基线仍用 `-O0`。
 
 例如，编译器可以把私有辅助函数 `below_upper` 的 `value < upper` 改成 `value <= upper`。测试仍调用 `contains` 并执行原来的四条断言，最后一条会因为错误地纳入上界而失败。若删去这条断言，其余三条仍会执行到上界比较，却都无法区分这一变异。只想衡量 `contains` 的函数体时，可以写 `#mutate[range::contains]`。
 
@@ -412,6 +413,8 @@ build/test/run-001/suite 5 24 build/test/run-001/replay-24
 6. **按规模优化。** 测量每批变异数对编译时间、二进制大小和测试运行时间的影响。确认到达记录稳定后，评估按位图减少测试启动次数。比较时保留同一份候选清单和判定口径。
 
 ## 在 CCX 仓库中使用
+
+验证私有实现的测试写在被测模块末尾，清单用 `test` 登记该模块。验证公开接口的测试放在 `tests/native/`，通过模块导入访问被测接口。[裸机 ELF 测试](src/elf.ccx) · [Wasm 测试](src/wasm.ccx)
 
 原生测试能力以本仓库的真实模块作为首批使用者。仓库维护独立的原生测试清单，复用编译器源码和目标包。按模块逐步迁移现有测试，并根据报告补齐缺少的用例和断言。每批先确认原版测试通过，再记录现有断言能检出的变异，最后针对最重要的存活点补测。当前测试的迁移起点见 [编译器单测](tests/unit.ccx) 和 [字节操作测试](tests/modules/bytes_check.c)。
 
